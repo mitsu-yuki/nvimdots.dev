@@ -28,6 +28,8 @@
 - [ ] 保存時に行末の空白を消す autocmd（vim-better-whitespace の代わり。`:w!` では消さない）
 - [ ] 好みで決める：`shada` を旧設定の値にするか、`mouse` を `"a"` にするか、ヤンクの強調（`vim.hl.on_yank`）を入れるか、`*` で検索履歴に積むか、行末の空白を消さないファイルタイプ
 - [ ] ターミナル（旧設定は toggleterm）をどうするか
+- [ ] 挿入モードの `<C-c>` を `<Esc>` にマップする（`<C-c>` で抜けると `InsertLeave` が発火せず、挿入中に届いた診断が描画されないままになるため）
+- [ ] 行番号（`number`・`relativenumber`）と目印の列（`signcolumn = "yes"`）
 
 ## ui
 
@@ -36,7 +38,7 @@
 - [ ] `winborder` と `pumborder` を `"rounded"` にする
 - [ ] `laststatus = 3`、`fillchars` の `eob`
 - [ ] ステータスラインを選ぶ（旧設定は lualine）。透明化の対象に含めるかも決める
-- [ ] メッセージの表示（旧設定は noice）。0.12 の実験的機能 `vim._extui` を試すか
+- [ ] メッセージの表示を 0.12 の ui2（実験的な機能）にする：`require("vim._core.ui2").enable({ msg = { targets = "msg" } })` を `vim.pack.add` の直後に置く。`cmdheight = 0` なので、メッセージは右下の浮動ウィンドウに出す。noice.nvim は使わない
 - [ ] そのほか旧設定にあったもの：gitsigns 以外の装飾（hlchunk、nvim-scrollbar、modes.nvim、smear-cursor、winbar など）を残すか
 
 ## treesitter
@@ -71,6 +73,7 @@
 - [ ] 文字を消したときにも補完を出す `TextChangedI` の autocmd を足すか（コード案はある）
 - [ ] `completeopt` と `complete` を、規約どおりリストで書く
 - [ ] スニペットの扱い：本体補完の期間中は、LSP が返すものだけ使う（自作スニペットは諦める案が有力）
+- [ ] 関数の引数を入力している間、シグネチャのポップアップを出し続ける（本体の `signature_help` は文字を打つと閉じるため、自前で `TextChangedI` から更新する。コード案はある。blink.cmp に移ったら、blink.cmp のシグネチャ表示に置き換える）
 - [ ] 長期：blink.cmp に移る
 
 ## git
