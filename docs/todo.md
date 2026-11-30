@@ -12,7 +12,7 @@
 | 目次 | `init.lua` | 作業中 | `lang/*` の自動読み込みを足す。`ui` 以降の `require` を順に有効にする |
 | editor | `editor.lua` | 未着手 | options・キーマップ・autocmd を書く（コード案はある） |
 | ui | `ui.lua` | 未着手 | カラースキームを決めて書く（コード案はある） |
-| treesitter | `treesitter.lua` | 未着手 | パーサーの導入方法を決めて書く |
+| treesitter | `treesitter.lua` | 作業中 | ハイライトと折りたたみの autocmd を書く |
 | lsp | `lsp.lua` | 作業中 | 下の残作業を参照 |
 | completion | `completion.lua` | 作業中 | 下の残作業を参照 |
 | git | `git.lua` | 未着手 | プラグインの選定 |
@@ -44,9 +44,9 @@
 
 ## treesitter
 
-- [ ] パーサーを一覧で書くか、自動で入れるかを決める
-- [ ] nvim-treesitter（`main` ブランチ。`version` を指定する例外）と、`:TSUpdate` の `PackChanged` フック
-- [ ] ハイライトの開始
+- [x] パーサーの導入方法を決める：既定のものは `install()` の一覧、それ以外は `:TSInstall` で手で入れる
+- [x] nvim-treesitter の導入と、`:TSUpdate` の `PackChanged` フック（`version` の指定は不要になった）
+- [ ] ハイライトの開始（`FileType` で `vim.treesitter.start`）
 - [ ] 折りたたみを `ui` ではなくここに書く。旧設定は `foldmethod = "indent"` で treesitter の `foldexpr` が効いていなかったので、`foldmethod = "expr"` にする
 - [ ] `indentexpr` を使うか（後回し。使うなら Lua と JSON から）
 - [ ] treesitter-context を残すか
@@ -60,7 +60,7 @@
 - [ ] tombi をインストールする（mise のレジストリに `aqua:tombi-toml/tombi` がある）
 - [ ] 最低限の対応にとどめる言語のサーバーを足す（TypeScript、Rust、Bash、SQL、C、Docker、Markdown など）
 - [ ] emmylua_ls：`.emmyrc.json` に `"completion": { "callSnippet": true }` を書くと、関数の引数のスニペットが返るか試す
-- [ ] emmylua_ls：インデント以外の整形の好み（引用符・行の長さ）を変えたくなったら、`.luafmt.toml` が LSP の整形に効くか試す
+- [x] emmylua_ls：`.luafmt.toml` が LSP の整形に効くか試す（効く。整形の好みを変えたくなったら `.luafmt.toml` に書く）
 - [ ] emmylua_ls：`.emmyrc.json` の `workspaceRoots` で `require("nvimdots.…")` が解決されるか確かめる
 - [ ] Go：保存時に import を整理するか（gopls の `source.organizeImports`）
 

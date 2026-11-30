@@ -24,7 +24,13 @@ vim.opt.pumborder = "rounded"
 
 vim.opt.laststatus = 3
 vim.opt.cmdheight = 0
-vim.opt.fillchars:append({ eob = " " })
+vim.opt.fillchars:append({
+  eob = " ",
+  foldclose = "\u{f460}",
+  foldopen = "\u{f47c}",
+  foldsep = " ",
+  foldinner = " ",
+})
 
 local flavour = "mocha"
 

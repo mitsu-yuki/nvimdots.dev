@@ -26,7 +26,7 @@ init.lua                       -- 目次
 lua/nvimdots/
   editor.lua                   -- グローバルな options、基本のキーマップ、汎用の autocmd、ターミナル
   ui.lua                       -- colorscheme、statusline、メッセージの表示
-  treesitter.lua               -- パーサーの導入、ハイライトの開始
+  treesitter.lua               -- パーサーの導入、ハイライト、折りたたみ
   lsp.lua                      -- diagnostic、LspAttach、nvim-lspconfig、有効にするサーバーの一覧
   completion.lua               -- 補完とスニペット
   git.lua                      -- gitsigns、コンフリクトの解消
@@ -54,7 +54,7 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 |---|---|
 | 有効にする LSP サーバーの一覧 | `lsp.lua` |
 | サーバーごとに既定から外れる設定 | `after/lsp/<server>.lua` |
-| treesitter のパーサー関連 | `treesitter.lua`（一覧で書くか自動で入れるかは未決） |
+| treesitter のパーサー（既定で入れるもの） | `treesitter.lua` の `install()` の一覧。それ以外は `:TSInstall` で手で入れる |
 | 言語ごとの標準インデント | `lang/<言語>.lua` |
 | 言語専用のプラグイン（SchemaStore、nvim-ansible など） | `lang/<言語>.lua` |
 | キーマップ | それを使う領域のファイル |
@@ -96,7 +96,8 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 - **各ファイルが自分の使うプラグインを `vim.pack.add` する**。ファイルを消せば、そのプラグインの記述も一緒に消える
 - **依存プラグインも、使う側がそれぞれ add する**（plenary など）。2回目以降の add は何もしないので害はない。ただし登録されるのは最初の add の内容だけなので、`version` の指定が食い違わないようにする
 - `confirm = false` を指定する（各ファイルが add するので、確認画面が何度も出るのを避けるため）
-- `version` は例外のときだけ指定する（例：nvim-treesitter の `main` ブランチ）。それ以外は既定ブランチを追い、ロックファイルで固定する
+- `version` は例外のときだけ指定する（例：ビルド済みバイナリをリリースのタグから取得する blink.cmp の `1.*`、blink.pairs の `*`）。それ以外は既定ブランチを追い、ロックファイルで固定する
+  - nvim-treesitter は既定のブランチが `main` になったので、指定は不要
 - ビルド処理（`:TSUpdate` など）のための `PackChanged` の autocmd は、**同じファイルの中で `vim.pack.add` より前**に書く。後から定義すると、初回インストールのときに実行されない
 - 遅延ロードは行わない（いったん保留。必要になったら起動時間を計測してから再検討する）
 - 依存の少ないプラグインを優先して選ぶ
@@ -135,8 +136,21 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 - 1つのファイルタイプを整形するサーバーは1つにする。整形できるサーバーが複数つながる場合は、使わない方の整形機能を `after/lsp` の `on_init` で切る
 - Lua の整形は emmylua_ls に任せる（stylua は使わない）
   - インデントは `.editorconfig` かバッファの `shiftwidth` に従う（emmylua_ls 0.25.1 で、このリポジトリではスペース2になることを確認）
-  - それ以外の書き方（引用符・行の長さなど）を変えるときは、整形器の設定ファイル `.luafmt.toml` で指定する。LSP として動くときにこのファイルを読むかは未確認
+  - それ以外の書き方（引用符・行の長さなど）を変えるときは、整形器の設定ファイル `.luafmt.toml` で指定する。LSP として整形するときも、このファイルは読まれる（確認済み）
+  - 配列のテーブルは、整形すると「1行に収まれば1行、収まらなければ1行に1要素」にまとめ直される。コメントを挟んでも、`prefer_table_layout_from_source` を設定しても、複数の要素を1行に並べた形は保たれない
+  - 複数の要素を1行にまとめた形を保ちたいときは、グループごとの配列を並べて `vim.iter({...}):flatten():totable()` で平らにする（1グループが1行のまま保たれることを確認済み）
 - 実行ファイルが見つからないサーバーを `vim.lsp.enable()` に渡しても、エラーにはならず読み飛ばされる（0.12.6 で確認）
+
+### treesitter
+
+- nvim-treesitter はパーサーとクエリの導入・更新だけを担う。ハイライト（`vim.treesitter.start`）と折りたたみ（`vim.treesitter.foldexpr`）は本体の機能を使う
+- パーサー：既定で入れるものだけを `treesitter.lua` の `install()` に一覧で書く。それ以外は、必要になったときに `:TSInstall <言語>` で手で入れる
+  - 全部（`stable` と `unstable` の tier。約310個）は多すぎるので入れない。ファイルを開いたときに自動で入れる処理も、書く手間に見合わないので作らない
+  - 手で入れたパーサーはリポジトリに残らない。別のマシンでは入れ直す
+- 前提：tree-sitter の CLI（0.26.1 以降）と C コンパイラー
+- プラグインを更新したら、入っているパーサーも `:TSUpdate` で更新する必要がある（README で必須とされている）。`PackChanged` の `kind == "update"` で自動で行う
+- ハイライトと折りたたみは、`FileType` で `pcall(vim.treesitter.start, buf)` が成功したバッファ（パーサーがあるもの）だけ切り替える
+- `indentexpr` は使わない（後回し）
 
 ### 補完
 
@@ -178,7 +192,6 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 | 論点 | 決めるタイミング |
 |---|---|
 | treesitter の `indentexpr` を使うか（実験的な機能） | 後回し |
-| treesitter のパーサーを一覧で書くか、自動で入れるか | `treesitter.lua` を作るとき |
 | leader の接頭辞の割り当て表 | finder を選定するとき |
 | 旧設定の `<C-F>`・`<C-G>`（Telescope の操作）を残すか | finder を選定するとき |
 | 各領域で使うプラグイン | 領域ごとに別の回で選定 |
