@@ -1,0 +1,206 @@
+# nvimdots.dev アーキテクチャと規約
+
+Neovim 0.12 に合わせてフルスクラッチで作り直すための設計資料。
+決定事項・規約・未決事項をここに集約する。設計を変えたらこのファイルを更新すること。
+
+## 目的
+
+- 負債の解消ではなく、**設定を把握しやすくするためのリアーキテクト**（フルスクラッチ相当）
+- プラグインの数を減らし、0.12 の本体機能を積極的に使う
+- `backup/` は引き継がない。「普段使っている操作が抜けていないか」を確かめる**確認リスト**としてだけ使う
+
+## 「把握しやすさ」の優先順位
+
+設計判断で迷ったら、この順で優先する。
+
+1. **影響範囲が閉じている**：1つの機能を消す・差し替えるときに、触るのがその1か所で済む
+2. **一目で見渡せる**：目次（`init.lua`）を見れば、何が有効かが分かる
+3. **出所をたどれる**：ある設定がどこで行われているかを、すぐに突き止められる
+4. **読む量が少ない**：抽象化の層が薄く、標準 API がそのまま見える
+5. **実行時に一覧できる**：Neovim の中で設定の全体を表示できる（優先度は低い）
+
+## ディレクトリ構成
+
+```
+init.lua                       -- 目次
+lua/nvimdots/
+  editor.lua                   -- グローバルな options、基本のキーマップ、汎用の autocmd、ターミナル
+  ui.lua                       -- colorscheme、statusline、メッセージの表示
+  treesitter.lua               -- パーサーの導入、ハイライトの開始
+  lsp.lua                      -- diagnostic、LspAttach、nvim-lspconfig、有効にするサーバーの一覧
+  completion.lua               -- 補完とスニペット
+  git.lua                      -- gitsigns、コンフリクトの解消
+  finder.lua                   -- ピッカー、ファイラー、quickfix
+  motion.lua                   -- ジャンプ、囲み、数値の増減、括弧の補完
+  lang/<言語>.lua              -- 言語ごとの標準インデント、その言語専用のプラグイン
+  utils/                       -- 副作用を持たない補助関数（例: pack.lua の gh()）
+after/lsp/<server>.lua         -- nvim-lspconfig の既定から外れる設定だけを置く
+nvim-pack-lock.json            -- vim.pack のロックファイル（commit する）
+docs/                          -- 設計資料
+backup/                        -- 旧設定（閲覧のみ）
+tests/                         -- 言語ごとの動作確認環境（触らない）
+```
+
+- 名前空間は `nvimdots`。直下（`lua/ui.lua` など）に置くと、プラグインの Lua モジュールと名前がぶつかる恐れがあるため
+- 領域の一覧は今後増減してよい。中身が小さいものは独立させず、近い領域にまとめる（例：quickfix は finder、terminal は editor）
+- AI 関連の領域は作らない
+
+## 置き場所の原則
+
+> **仕組みそのものと、それを使う対象の一覧は領域ファイルに置く。言語に固有のもの（既定から外れる設定）は言語ファイルか `after/lsp` に置く。**
+
+| 何を | どこに |
+|---|---|
+| 有効にする LSP サーバーの一覧 | `lsp.lua` |
+| サーバーごとに既定から外れる設定 | `after/lsp/<server>.lua` |
+| treesitter のパーサー関連 | `treesitter.lua`（一覧で書くか自動で入れるかは未決） |
+| 言語ごとの標準インデント | `lang/<言語>.lua` |
+| 言語専用のプラグイン（SchemaStore、nvim-ansible など） | `lang/<言語>.lua` |
+| キーマップ | それを使う領域のファイル |
+
+## 規約
+
+### 全般
+
+- **標準 API を直接書く**（`vim.opt`、`vim.keymap.set`、`vim.api.nvim_create_autocmd`、`vim.pack.add`）。自作の宣言形式やカーネルは作らない
+- **領域ファイル同士で `require` し合わない**。共有したいものは、副作用を持たない `utils/` に置く
+- autocmd には必ず augroup を付ける。名前は `nvimdots.<ファイル>`（例：`nvimdots.lsp`、`nvimdots.lang.go`）
+
+### 書き方
+
+- **option**：`vim.opt` を使う。バッファやウィンドウに局所的なものは `vim.opt_local` を使う。値を読むだけの箇所では `vim.o` を使ってもよい（`vim.opt` で読むには `:get()` が必要なため）
+- **グローバル変数**：`vim.g` を使う
+- **キーマップ**：`vim.keymap.set` を直接書く。`local map = vim.keymap.set` のような別名は作らない。`grep "vim.keymap.set"` で全キーマップを見つけられる状態を保つため
+- **キーマップの右辺**：`"<Cmd>...<CR>"` という文字列は使わず、Lua の関数を渡す
+  - `expr = true` で別のキー（`"<C-n>"` など）を返すのはよい
+  - 関数を呼ぶ処理とキー入力を出し分けたいときは、`expr` にせず普通の関数マップにし、キーは `vim.api.nvim_feedkeys(vim.keycode("..."), "ni", false)` で送る（`i` を付けないと、入力待ちのキーより後ろに回って順序が狂う）（`expr` の評価中は textlock がかかり、テキストやカーソルを変える処理を呼べないため）
+- **キーマップの `desc`**：必ず付ける。英語で書き、動詞から始め、先頭だけ大文字にし、末尾にピリオドを付けない。補足は括弧で添える
+  - 例：`Search word under cursor`、`Delete char (no yank)`
+- **型注釈**：LuaCATS の注釈（`---@type`・`---@param`・`---@return`）は、付けられるところには付ける（emmylua_ls の補完と型チェックを効かせるため）
+  - 主な場所：autocmd のコールバックの引数（`---@param args vim.api.keyset.create_autocmd.callback_args`）、自作の関数の引数と戻り値、`any` を返す関数の結果を受ける変数（例：`vim.tbl_get` の結果に `---@type lsp.CompletionItem?`）、設定のテーブル（例：`after/lsp/*.lua` が返すテーブルに `---@type vim.lsp.Config`、`vim.diagnostic.config` に渡すテーブルを変数にする場合は `---@type vim.diagnostic.Opts`）
+  - 型の名前は Neovim の runtime（`$VIMRUNTIME/lua/vim/_meta/` など）に定義があるものを使う
+  - `---@type` は変数の宣言・代入（`return` を含む）の直前にだけ付けられる。関数呼び出しの文の前に付けると、emmylua_ls が `annotation-usage-error` を出す（例：`vim.diagnostic.config({...})` の直前は不可）
+    - 引数の型が API の側で決まっている関数（`vim.diagnostic.config` など）は、注釈がなくてもテーブルの中のフィールドが補完される。注釈を明示したいときは、テーブルを変数に入れてから渡す
+- **コメント**：日本語で書く
+
+### init.lua（目次）
+
+- 先頭で `vim.g.mapleader = " "` を設定する。どのファイルを `require` するよりも前に置くこと
+- 領域ファイルは1行ずつ `require` を並べる。読み込む順序がそのまま見える
+  - 想定する順序：`editor` → `ui` → `treesitter` → `lsp` → `completion` → `git` → `finder` → `motion`
+- `lang/*.lua` はディレクトリを走査して自動で読み込む
+
+### プラグイン（vim.pack）
+
+- **各ファイルが自分の使うプラグインを `vim.pack.add` する**。ファイルを消せば、そのプラグインの記述も一緒に消える
+- **依存プラグインも、使う側がそれぞれ add する**（plenary など）。2回目以降の add は何もしないので害はない。ただし登録されるのは最初の add の内容だけなので、`version` の指定が食い違わないようにする
+- `confirm = false` を指定する（各ファイルが add するので、確認画面が何度も出るのを避けるため）
+- `version` は例外のときだけ指定する（例：nvim-treesitter の `main` ブランチ）。それ以外は既定ブランチを追い、ロックファイルで固定する
+- ビルド処理（`:TSUpdate` など）のための `PackChanged` の autocmd は、**同じファイルの中で `vim.pack.add` より前**に書く。後から定義すると、初回インストールのときに実行されない
+- 遅延ロードは行わない（いったん保留。必要になったら起動時間を計測してから再検討する）
+- 依存の少ないプラグインを優先して選ぶ
+
+### プラグインを選ぶ基準
+
+- **体験を優先する**。ただし採用するには、「本体の機能では何が不満なのか」を一文で書けることを条件にする。書けなければ本体の機能を使う
+- 選定は領域ごとに別の回で行う。構造が決まっていれば、選定はその領域のファイル1つの中身を決める閉じた作業になる
+
+### キーマップ
+
+- leader は `<Space>`
+- 領域のファイルに置き、`desc` を必ず付ける。全体を見るときは `:map` やピッカーを使う
+- 衝突を避けるため、leader の後に続く接頭辞を領域ごとに割り当てる（割り当て表は未決。下のたたき台を参照）
+- LSP の基本操作には、本体の既定キーマップ（`grn`・`gra`・`grr`・`gri`・`grt`・`K`）を使う
+
+### LSP・整形・リンター
+
+- 設定は nvim-lspconfig の既定に寄せる。`after/lsp/` には既定から外れる設定だけを置く
+- 整形とリンターは LSP を優先する。足りないときだけ conform.nvim で補う（none-ls は使わない）
+- 使うサーバー：emmylua_ls、tombi、codebook、SchemaStore.nvim を組み合わせた jsonls と yamlls。typos_lsp は使わない
+- **`after/lsp/*.lua` では、ファイルの先頭でプラグインを `require` しない**
+  - 理由：`vim.lsp.enable()` は、呼ばれた時点で `after/lsp/*.lua` を読み込む（0.12.6 で確認）。一方、`lang/*.lua` は `lsp.lua` より後に読み込まれるので、そこで add するプラグイン（SchemaStore など）はまだ使えない
+  - 対策：プラグインを使う処理は `before_init` の中に書き、サーバーが起動するときまで遅らせる
+
+  ```lua
+  ---@type vim.lsp.Config
+  return {
+    before_init = function(_, config)
+      config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+        json = { schemas = require("schemastore").json.schemas() },
+      })
+    end,
+  }
+  ```
+- 1つのファイルタイプを整形するサーバーは1つにする。整形できるサーバーが複数つながる場合は、使わない方の整形機能を `after/lsp` の `on_init` で切る
+- Lua の整形は emmylua_ls に任せる（stylua は使わない）
+  - インデントは `.editorconfig` かバッファの `shiftwidth` に従う（emmylua_ls 0.25.1 で、このリポジトリではスペース2になることを確認）
+  - それ以外の書き方（引用符・行の長さなど）を変えるときは、整形器の設定ファイル `.luafmt.toml` で指定する。LSP として動くときにこのファイルを読むかは未確認
+- 実行ファイルが見つからないサーバーを `vim.lsp.enable()` に渡しても、エラーにはならず読み飛ばされる（0.12.6 で確認）
+
+### 補完
+
+- 当面は本体の機能（`'autocomplete'`、`vim.lsp.completion`、`vim.snippet`）で組む。長期的には blink.cmp に移る
+- 移るときに `completion.lua` だけを差し替えれば済むよう、`vim.lsp.completion.enable()` は `completion.lua` に置いた `LspAttach` の中で呼ぶ（`lsp.lua` には置かない）
+- LSP の omnifunc（`vim.lsp.omnifunc`）は非同期で、`-2` を返す。そのため、`'complete'` の `o` ソースで `'autocomplete'` に LSP の候補を混ぜることはできない（0.12.6 のソースで確認）。代わりに次のように分担させる
+  - LSP のあるバッファ：`vim.lsp.completion.enable({ autotrigger = true })` を使い、`'autocomplete'` はそのバッファだけ切る（`'autocomplete'` はバッファごとに設定できる option）
+  - LSP のないバッファ：`'autocomplete'` でバッファ内の単語を補完する
+
+### インデント
+
+- グローバルの既定値は `editor.lua` に書く（スペース2を想定）
+- 言語ごとの標準スタイルは `lang/<言語>.lua` に明示する。プロジェクトの流儀は editorconfig（本体に内蔵）に任せる
+- 自動推定のプラグイン（guess-indent など）は使わない
+- 参考までに、本体の ftplugin が既定で設定する値は次のとおり（0.12.6 で `nvim --clean` によって確認）
+  - go・make：タブ
+  - python：スペース4
+  - yaml：スペース2
+  - lua・json・toml・sh：何も設定しない（グローバルの値に従う）
+- nvim-treesitter はインデント幅を管理しない。`indentexpr` が計算するのは「何段インデントするか」だけ
+
+## 対象とする言語
+
+| 区分 | 言語 |
+|---|---|
+| 重視する | Lua、Go、YAML、JSON、TOML、スペルチェック |
+| 最低限（LSP を有効にし、保存時に整形） | TypeScript・JavaScript、Rust、Bash、SQL、C、Docker、Markdown など |
+
+## 未決事項
+
+それぞれの領域を作るときに決める。
+
+| 論点 | 決めるタイミング |
+|---|---|
+| treesitter の `indentexpr` を使うか（実験的な機能） | 後回し |
+| treesitter のパーサーを一覧で書くか、自動で入れるか | `treesitter.lua` を作るとき |
+| leader の接頭辞の割り当て表 | finder を選定するとき |
+| 旧設定の `<C-F>`・`<C-G>`（Telescope の操作）を残すか | finder を選定するとき |
+| 本体補完の期間中のスニペットの扱い（諦める案が有力） | `completion.lua` を作るとき |
+| 各領域で使うプラグイン | 領域ごとに別の回で選定 |
+| 遅延ロード | 起動時間に問題が出たとき |
+
+### leader の接頭辞のたたき台
+
+| 接頭辞 | 領域 |
+|---|---|
+| `<leader>f` | finder |
+| `<leader>g` | git |
+| `<leader>l` | lsp（本体の `gr*` にない操作だけ） |
+| `<leader>t` | 切り替え系 |
+| `<leader><leader>` | motion |
+
+## 着手する順番
+
+1. `init.lua` と `editor.lua`：プラグインなしで起動し、基本操作ができる状態にする。`lua/utils/pack.lua` は `lua/nvimdots/utils/` の下に移す
+2. `treesitter.lua`
+3. `lsp.lua` と `completion.lua`
+4. `lang/*.lua`：重視する言語から作る
+5. 残りの領域：プラグインの選定と合わせて、1つずつ作る
+6. `backup/` を確認リストとして使い、抜けている操作がないかを確かめる
+
+## 旧設定から分かった負債（同じことを繰り返さないための記録）
+
+- プラグインの spec（`extensions/`）と設定（`configs/`）を別のファイルに分けていたため、1つのプラグインの情報が2か所に散らばっていた
+- キーマップが4か所に散らばっていた。`mapleader` の設定も options を書いたファイルの途中にあった
+- どこからも参照されない設定ファイル（incline、leap、nvim-ufo、tiny-inline-diagnostic）と、無効のまま残された spec（barbar、lsp_signature）があった
+- 本体の機能で済むものをプラグインで補っていた（lspsaga、none-ls など）
+- `border = "rounded"` を何か所にも書いていた。0.11 以降は `winborder` で一括して指定できる
