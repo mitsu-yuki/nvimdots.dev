@@ -140,11 +140,17 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 
 ### 補完
 
-- 当面は本体の機能（`'autocomplete'`、`vim.lsp.completion`、`vim.snippet`）で組む。長期的には blink.cmp に移る
-- 移るときに `completion.lua` だけを差し替えれば済むよう、`vim.lsp.completion.enable()` は `completion.lua` に置いた `LspAttach` の中で呼ぶ（`lsp.lua` には置かない）
-- LSP の omnifunc（`vim.lsp.omnifunc`）は非同期で、`-2` を返す。そのため、`'complete'` の `o` ソースで `'autocomplete'` に LSP の候補を混ぜることはできない（0.12.6 のソースで確認）。代わりに次のように分担させる
-  - LSP のあるバッファ：`vim.lsp.completion.enable({ autotrigger = true })` を使い、`'autocomplete'` はそのバッファだけ切る（`'autocomplete'` はバッファごとに設定できる option）
-  - LSP のないバッファ：`'autocomplete'` でバッファ内の単語を補完する
+- blink.cmp に任せる（v1 系に固定する例外：`version = vim.version.range("1.*")`）。補完の候補の表示、関数の括弧の補完（`auto_brackets`、既定で有効）、シグネチャの表示（`signature.enabled`、blink.cmp では実験的な機能）、スニペット、コマンドラインの補完をまとめて担当させる
+  - 移った理由：本体の補完（`'autocomplete'`・`vim.lsp.completion`）でも実用になったが、関数の括弧の補完とシグネチャの表示を自前で書いて保守し続ける必要があったため（いずれも試作して動作は確認した）
+- ビルド済みのバイナリ（あいまい検索）は、リリースのタグにいれば自動で取得される。`PackChanged` のフックは不要
+- LSP の capabilities は、blink.cmp の `plugin/blink-cmp.lua` が `vim.lsp.config("*", ...)` で設定する。`lsp.lua` では何もしない
+- 本体の `'autocomplete'` は有効にしない（blink.cmp のメニューと二重に出るため）
+- スニペット：friendly-snippets に加えて、自作のスニペットを VSCode 形式（`snippets/<ファイルタイプ>.json`）でこのリポジトリに置く。blink.cmp の既定の読み込み先（`stdpath("config") .. "/snippets"`）と同じ名前にして、設定を省く
+- 補完メニューなどの背景：blink.cmp のハイライトグループ（`BlinkCmpMenu`・`BlinkCmpDoc`・`BlinkCmpSignatureHelp` など）は `Pmenu`・`NormalFloat` を元にしているので、transparent.nvim の `extra_groups` に `Pmenu`・`NormalFloat` を入れれば透明になる（確認済み）
+  - `clear_prefix("BlinkCmp")` は使わない。選択中の候補（`BlinkCmpMenuSelection`）やスクロールバーのつまみの背景まで消え、どれを選んでいるか分からなくなるため
+- 参考：本体の機能だけで組んでいたときに分かったこと
+  - LSP の omnifunc（`vim.lsp.omnifunc`）は非同期で `-2` を返すので、`'complete'` の `o` ソースで `'autocomplete'` に LSP の候補を混ぜることはできない（0.12.6 のソースで確認）
+  - 本体の `signature_help` は文字を打つと閉じる（`close_events` の既定に `CursorMovedI` と `InsertCharPre` が入っている）
 
 ### インデント
 
@@ -175,7 +181,6 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 | treesitter のパーサーを一覧で書くか、自動で入れるか | `treesitter.lua` を作るとき |
 | leader の接頭辞の割り当て表 | finder を選定するとき |
 | 旧設定の `<C-F>`・`<C-G>`（Telescope の操作）を残すか | finder を選定するとき |
-| 本体補完の期間中のスニペットの扱い（諦める案が有力） | `completion.lua` を作るとき |
 | 各領域で使うプラグイン | 領域ごとに別の回で選定 |
 | 遅延ロード | 起動時間に問題が出たとき |
 

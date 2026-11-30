@@ -28,8 +28,8 @@
 - [ ] 保存時に行末の空白を消す autocmd（vim-better-whitespace の代わり。`:w!` では消さない）
 - [ ] 好みで決める：`shada` を旧設定の値にするか、`mouse` を `"a"` にするか、ヤンクの強調（`vim.hl.on_yank`）を入れるか、`*` で検索履歴に積むか、行末の空白を消さないファイルタイプ
 - [ ] ターミナル（旧設定は toggleterm）をどうするか
-- [ ] 挿入モードの `<C-c>` を `<Esc>` にマップする（`<C-c>` で抜けると `InsertLeave` が発火せず、挿入中に届いた診断が描画されないままになるため）
-- [ ] 行番号（`number`・`relativenumber`）と目印の列（`signcolumn = "yes"`）
+- [x] 挿入モードの `<C-c>` を `<Esc>` にマップする（`<C-c>` で抜けると `InsertLeave` が発火せず、挿入中に届いた診断が描画されないままになるため）
+- [x] 行番号（`number`・`relativenumber`）と目印の列（`signcolumn = "yes"`）
 
 ## ui
 
@@ -39,6 +39,7 @@
 - [ ] `laststatus = 3`、`fillchars` の `eob`
 - [ ] ステータスラインを選ぶ（旧設定は lualine）。透明化の対象に含めるかも決める
 - [ ] メッセージの表示を 0.12 の ui2（実験的な機能）にする：`require("vim._core.ui2").enable({ msg = { targets = "msg" } })` を `vim.pack.add` の直後に置く。`cmdheight = 0` なので、メッセージは右下の浮動ウィンドウに出す。noice.nvim は使わない
+- [x] 補完メニューの背景を消す：`extra_groups` の `Pmenu`・`NormalFloat` で消えている（`clear_prefix("BlinkCmp")` は選択中の候補の色まで消えるので使わない）
 - [ ] そのほか旧設定にあったもの：gitsigns 以外の装飾（hlchunk、nvim-scrollbar、modes.nvim、smear-cursor、winbar など）を残すか
 
 ## treesitter
@@ -65,16 +66,15 @@
 
 ## completion
 
-- [ ] `supports_method` に `args.buf` を渡す
-- [ ] `completionProvider` が `nil` の場合に備える（`if provider then ... end`）
-- [ ] `<S-Tab>` の `desc` を `jump to prev` に直す
-- [ ] 型注釈を足す（`LspAttach` のコールバックの引数、`feed` の引数）
-- [ ] 関数を確定したときに `()` を補う `CompleteDone` の autocmd を足す（コード案はある。blink.cmp に移ったら消す）
-- [ ] 文字を消したときにも補完を出す `TextChangedI` の autocmd を足すか（コード案はある）
-- [ ] `completeopt` と `complete` を、規約どおりリストで書く
-- [ ] スニペットの扱い：本体補完の期間中は、LSP が返すものだけ使う（自作スニペットは諦める案が有力）
-- [ ] 関数の引数を入力している間、シグネチャのポップアップを出し続ける（本体の `signature_help` は文字を打つと閉じるため、自前で `TextChangedI` から更新する。コード案はある。blink.cmp に移ったら、blink.cmp のシグネチャ表示に置き換える）
-- [ ] 長期：blink.cmp に移る
+- [ ] `completion.lua` を blink.cmp で書き直す（コード案はある。`version = vim.version.range("1.*")`、friendly-snippets も add する）
+  - [x] 本体補完の設定を消す：`completeopt`・`autocomplete`・`complete`、`LspAttach` の処理、`feed` と `<Tab>`・`<S-Tab>`・`<CR>` のキーマップ（特に `autocomplete = true` は必ず消す）
+  - [ ] キーマップ：`preset = "enter"` に、`<Tab>`・`<S-Tab>` で候補の移動とスニペットの移動を足す
+  - [x] `completion.trigger.show_on_backspace_in_keyword = true`（文字を消したときにも補完を出す）
+  - [x] `signature = { enabled = true }`
+  - [x] コマンドラインの補完を blink.cmp で行う：`cmdline.completion.menu.auto_show = true`
+- [x] `snippet/` を `snippets/` に改名する（blink.cmp の既定の読み込み先に合わせる）
+- [ ] 起動して確かめる：`:checkhealth blink.cmp`（バイナリが取得できているか）、関数の括弧、シグネチャ、コマンドラインの補完、ui2 との組み合わせ
+- [ ] 好みで決める：選んだ候補の説明を自動で表示するか（`completion.documentation.auto_show`。emmylua_ls は説明が長い）
 
 ## git
 
