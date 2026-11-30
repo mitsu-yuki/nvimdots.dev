@@ -35,6 +35,7 @@ lua/nvimdots/
   lang/<言語>.lua              -- 言語ごとの標準インデント、その言語専用のプラグイン
   utils/                       -- 副作用を持たない補助関数（例: pack.lua の gh()）
 after/lsp/<server>.lua         -- nvim-lspconfig の既定から外れる設定だけを置く
+snippets/<ファイルタイプ>.json -- 自作のスニペット（VSCode 形式。blink.cmp が読み込む）
 nvim-pack-lock.json            -- vim.pack のロックファイル（commit する）
 docs/                          -- 設計資料
 backup/                        -- 旧設定（閲覧のみ）
