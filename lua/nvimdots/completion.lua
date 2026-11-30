@@ -8,8 +8,21 @@ vim.pack.add({
 require("blink.cmp").setup({
   keymap = {
     preset = "enter",
-    ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
-    ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
+    -- 候補の移動→スニペット移動→カッコの外へと移動(neotab)
+    ["<Tab>"] = {
+      "select_next",
+      "snippet_forward",
+      function ()
+        vim.api.nvim_feedkeys(vim.keycode("<Plug>(neotab-out)"), "mi", false)
+      end,
+    },
+    ["<S-Tab>"] = {
+      "select_prev",
+      "snippet_backward",
+      function ()
+        vim.api.nvim_feedkeys(vim.keycode("<Plug>(neotab-reverse)"), "mi", false)
+      end,
+    },
   },
   completion = {
     trigger = {
