@@ -21,6 +21,23 @@
 | lang | `lang/*.lua` | 未着手 | 重視する言語（Lua・Go・YAML・JSON・TOML）から作る |
 | after/lsp | `after/lsp/*.lua` | 未着手 | jsonls・yamlls（SchemaStore）から作る |
 
+## プラグインの方針（mini.nvim と snacks.nvim）
+
+プラグインの数を減らすため、次の分担で置き換えていく。
+
+- **基本は mini.nvim**（`nvim-mini/mini.nvim` を1つ入れて、使うモジュールだけ `setup` する）
+- **ピッカーなどの大物は snacks.nvim**（`folke/snacks.nvim`）。ピッカーは snacks.picker
+- **ファイラーは fyler.nvim**（`FylerOrg/fyler.nvim`）。mini.files・snacks.explorer は使わない
+- mini と snacks の両方にある機能は、上の分担に従って片方だけを使う
+
+置き換えを検討するもの：
+
+- [ ] blink.pairs（＋blink.lib）→ mini.pairs にするか（括弧の色分けと、構文を理解した判定を手放せるかで決める）
+- [ ] 旧設定にあったものを入れるときは、まず mini で代わりになるかを見る
+  - mini：ステータスライン（mini.statusline）、キーの案内（mini.clue）、囲み（mini.surround）、ジャンプ（mini.jump2d）、Git の差分の表示（mini.diff・mini.git）、カーソル下の単語（mini.cursorword）、色コード・TODO の強調（mini.hipatterns）、インデントの表示（mini.indentscope）、アイコン（mini.icons）、行末の空白（mini.trailspace）
+  - snacks：ピッカー（snacks.picker）、ターミナル（snacks.terminal）、大きなファイル（snacks.bigfile）
+- 置き換えないもの（mini にも snacks にも代わりがない、または移行したばかり）：neotab.nvim、modes.nvim、transparent.nvim、catppuccin、blink.cmp、nvim-lspconfig、nvim-treesitter
+
 ## editor
 
 - [ ] options・基本のキーマップ・汎用の autocmd を書く（旧設定から移すもの：行番号、インデントのグローバル既定値、分割の方向、`inccommand`、クリップボード、`fileencodings`、`updatetime`、`list` と `listchars`）
@@ -83,15 +100,19 @@
 
 ## finder
 
-- [ ] ピッカーの選定（旧設定は telescope と拡張3つ。候補：snacks.picker、fzf-lua など）
-- [ ] ファイラーの選定（旧設定は oil.nvim）
+- [x] ピッカーの選定：snacks.picker（旧設定は telescope と拡張3つ。grep への引数の受け渡しは `foo -- -e=lua` の形でできる）
+- [ ] snacks.picker を入れる（`finder.lua`）
+- [x] ファイラーの選定：fyler.nvim（旧設定は oil.nvim）
+- [ ] fyler.nvim を入れる（`finder.lua`）
 - [ ] quickfix の強化（旧設定は nvim-bqf、quicker.nvim）
 - [ ] leader の接頭辞の割り当て表を確定させる（たたき台は architecture.md）
 - [ ] 旧設定の `<C-F>`・`<C-G>`・`<Space>b` を残すか
 
 ## motion
 
-- [ ] autopairs の選定（候補：blink.pairs〔おすすめ。バイナリの取得に `PackChanged` フックと `version` の指定が必要〕、nvim-autopairs、mini.pairs）
+- [x] autopairs の選定：blink.pairs（`download()` を毎回呼ぶ。取得済みなら何もしない）
+- [x] tabout の選定：neotab.nvim（treesitter を使わないので、パーサーの有無に左右されない）。`<Tab>` は blink.cmp が持ち、`<Plug>(neotab-out)` を最後の手段として呼ぶ
+- [ ] blink.pairs・neotab.nvim を起動して確かめる：括弧の補完、色分け、`<Tab>` で括弧の外へ抜けるか
 - [ ] ジャンプ（旧設定は flash.nvim）、囲み（nvim-surround）、数値の増減（dial.nvim）、f/t の強調（eyeliner）を残すか
 - [ ] 本体の `'autocomplete'` を止めているバッファで、autopairs が補完の確定と衝突しないか確かめる
 
