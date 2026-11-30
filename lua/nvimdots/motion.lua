@@ -16,7 +16,7 @@ require("blink.pairs").setup({
     cmdline = true,
   },
   highlights = {
-    enabled = true,
+    enabled = false,
     cmdline = true,
     matchparen = {
       enabled = true,
