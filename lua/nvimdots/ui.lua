@@ -2,8 +2,8 @@ local gh = require("nvimdots.utils.pack").gh
 
 vim.pack.add({
   gh("catppuccin/nvim", { name = "catppuccin" }),
-  gh("mvllow/modes.nvim"),
-  gh("xiyaowong/transparent.nvim")
+  gh("xiyaowong/transparent.nvim"),
+  "https://git.sr.ht/~mellow/modes.nvim",
 }, { confirm = false })
 
 require("vim._core.ui2").enable()
@@ -28,15 +28,34 @@ require("transparent").setup({
     "Pmenu",
     "PmenuBorder",
     "PmenuKind",
-    "PmenuSbar"
-  }
+    "PmenuSbar",
+  },
 })
 
 require("catppuccin").setup({
   flavour = flavour,
   custom_highlights = function (colors)
     return { CursorLine = { bg = colors.none }, LineNr = { fg = colors.overlay0 } }
-  end
+  end,
 })
 
-vim.cmd.colorscheme("catppuccin-nvim")
+vim.cmd.colorscheme("catppuccin")
+
+local palette = require("catppuccin.palettes").get_palette(flavour)
+require("modes").setup({
+  colors = {
+    copy = palette.yellow,
+    delete = palette.red,
+    insert = palette.green,
+    visual = palette.mauve,
+  },
+  line_opacity = {
+    copy = 0,
+    delete = 0,
+    insert = 0.18,
+    visual = 0.4,
+  },
+  set_cursor = true,
+  set_number = false,
+  set_signcolumn = false,
+})

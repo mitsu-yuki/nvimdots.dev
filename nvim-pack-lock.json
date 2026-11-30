@@ -15,7 +15,7 @@
     },
     "modes.nvim": {
       "rev": "ace5186e3249d6a381f1a2e55a518f11a3a6fe73",
-      "src": "https://github.com/mvllow/modes.nvim"
+      "src": "https://git.sr.ht/~mellow/modes.nvim"
     },
     "nvim-lspconfig": {
       "rev": "76f4cafc49677a34dc8ad8142b773d78ab4a041e",
