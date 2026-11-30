@@ -1,4 +1,6 @@
 [tools]
+"aqua:blopker/codebook" = "latest"
+"cargo:emmylua_ls" = "latest"
 
 [env]
 NVIM_APPNAME = "nvimdots.dev"
