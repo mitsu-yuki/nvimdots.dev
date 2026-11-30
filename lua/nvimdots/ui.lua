@@ -6,7 +6,17 @@ vim.pack.add({
   "https://git.sr.ht/~mellow/modes.nvim",
 }, { confirm = false })
 
-require("vim._core.ui2").enable()
+require("vim._core.ui2").enable({
+  msg = {
+    target = "msg",
+    targets = {
+      emsg = "pager",
+      lua_error = "pager",
+      echoerr = "pager",
+      rpc_error = "pager",
+    },
+  },
+})
 
 -- options
 vim.opt.winborder = "rounded"
