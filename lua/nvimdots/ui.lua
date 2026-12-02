@@ -7,6 +7,7 @@ vim.pack.add({
   "https://git.sr.ht/~mellow/modes.nvim",
 }, { confirm = false })
 
+-- message
 require("vim._core.ui2").enable({
   msg = {
     target = "msg",
@@ -33,10 +34,9 @@ vim.opt.fillchars:append({
   foldinner = " ",
 })
 
+-- color
 local flavour = "mocha"
-
 vim.g.transparent_enabled = true
-
 require("transparent").setup({
   extra_groups = {
     "NormalFloat",
@@ -50,7 +50,6 @@ require("transparent").setup({
     "BlinkCmpScrollBarGutter",
   },
 })
-
 require("catppuccin").setup({
   flavour = flavour,
   custom_highlights = function (colors)
@@ -60,6 +59,7 @@ require("catppuccin").setup({
 
 vim.cmd.colorscheme("catppuccin")
 
+-- mode color
 local palette = require("catppuccin.palettes").get_palette(flavour)
 require("modes").setup({
   colors = {
@@ -79,10 +79,12 @@ require("modes").setup({
   set_signcolumn = false,
 })
 
+-- icons
 local icons = require("mini.icons")
 icons.setup()
 icons.mock_nvim_web_devicons()
 
+-- statusline
 vim.opt.showcmdloc = "statusline"
 local statusline = require("mini.statusline")
 ---@return string
@@ -111,5 +113,4 @@ local function statusline_active()
     { hl = mode_hl, strings = { "%4p%%" } },
   })
 end
-
 statusline.setup({ content = { active = statusline_active } })
