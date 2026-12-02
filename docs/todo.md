@@ -29,6 +29,12 @@
 - **ピッカーなどの大物は snacks.nvim**（`folke/snacks.nvim`）。ピッカーは snacks.picker
 - **ファイラーは fyler.nvim**（`FylerOrg/fyler.nvim`）。mini.files・snacks.explorer は使わない
 - mini と snacks の両方にある機能は、上の分担に従って片方だけを使う
+- add の仕方：mini.nvim も snacks.nvim も、使う側の領域ファイルでそれぞれ `vim.pack.add` する（規約どおり。2回目以降の add は何もしないので害はない。`version` を指定するなら全ファイルで揃える）
+- `setup` の仕方
+  - mini.nvim：モジュールごとに `require("mini.<モジュール>").setup()` を呼べるので、各モジュールの担当ファイルに書く
+  - snacks.nvim：**`Snacks.setup()` は1回しか呼べない**（2回目は「snacks.nvim is already setup」のエラーになって何もしない。`lua/snacks/init.lua` で確認）。使うモジュールの設定は、1回の `setup` にまとめて渡す必要がある
+    - 今のところ snacks で使うのは picker だけなので、`finder.lua` で `setup` すればよい
+    - [ ] 2つ目の領域で snacks を使うことになったら、`setup` の置き場所を決める（候補：snacks の `setup` だけを担当するファイル `lua/nvimdots/snacks.lua` を作る／2つ目の機能は mini など別の手段で済ませる）
 
 置き換えを検討するもの：
 
@@ -54,7 +60,16 @@
 - [ ] 背景の透明化を `ColorScheme` の autocmd で行う（nvim-transparent の代わり）
 - [ ] `winborder` と `pumborder` を `"rounded"` にする
 - [ ] `laststatus = 3`、`fillchars` の `eob`
-- [ ] ステータスラインを選ぶ（旧設定は lualine）。透明化の対象に含めるかも決める
+- [x] ステータスラインを選ぶ：mini.statusline（旧設定は lualine）
+  - 中身は `content.active` に渡す関数で組み立てる（mini.statusline には、表で並べ方を書く設定がないため）。`laststatus = 3` なので `content.inactive` は使われず、設定しない
+  - 表示する内容は旧設定に揃える：モード（マクロの記録中は `(recording @q)`）、Git ブランチ・診断、ファイル名（`%f%m%r` で常に相対パス）、入力中のキー（`showcmdloc = "statusline"` と `%S`）、ファイルの情報、ファイル内の位置の割合（`%3p%%`）
+  - 区画の境目の半円（旧設定の区切り文字）は付けない
+  - 透明化：土台の `StatusLine` だけを透明にする。モードなどの区画の色は残す
+- [ ] ステータスラインで、`MiniStatusline.xxx`（グローバル変数）ではなく `require("mini.statusline")` の戻り値を使う（emmylua_ls の undefined global の警告を避けるため。`MiniIcons` も同様）
+- [ ] 起動して確かめる：`qq` でマクロの記録中の表示が出るか、`d` や `2` を押したときに入力中のキーが出るか
+- [ ] 検索の件数をバッファの中に出すか（候補：nvim-hlslens〔旧設定で使っていた〕／自分で書く）。ステータスラインからは検索の件数を外した
+- [ ] catppuccin の配色のキャッシュは、プラグインを増減しても作り直されない。`PackChanged` で `require("catppuccin").compile()` を呼ぶ autocmd を `ui.lua` に入れる（コード案はある）
+- [ ] transparent.nvim の `extra_groups` に `BlinkCmpMenuBorder`・`BlinkCmpScrollBarGutter` を足す（catppuccin が補完メニューの枠線に背景色を付けている）
 - [ ] メッセージの表示を 0.12 の ui2（実験的な機能）にする：`require("vim._core.ui2").enable({ msg = { targets = "msg" } })` を `vim.pack.add` の直後に置く。`cmdheight = 0` なので、メッセージは右下の浮動ウィンドウに出す。noice.nvim は使わない
 - [x] 補完メニューの背景を消す：`extra_groups` の `Pmenu`・`NormalFloat` で消えている（`clear_prefix("BlinkCmp")` は選択中の候補の色まで消えるので使わない）
 - [ ] そのほか旧設定にあったもの：gitsigns 以外の装飾（hlchunk、nvim-scrollbar、modes.nvim、smear-cursor、winbar など）を残すか
