@@ -93,7 +93,9 @@
 - [ ] 最低限の対応にとどめる言語のサーバーを足す（TypeScript、Rust、Bash、SQL、C、Docker、Markdown など）
 - [ ] emmylua_ls：`.emmyrc.json` に `"completion": { "callSnippet": true }` を書くと、関数の引数のスニペットが返るか試す
 - [x] emmylua_ls：`.luafmt.toml` が LSP の整形に効くか試す（効く。整形の好みを変えたくなったら `.luafmt.toml` に書く）
-- [ ] emmylua_ls：`.emmyrc.json` の `workspaceRoots` で `require("nvimdots.…")` が解決されるか確かめる
+- [x] emmylua_ls：`.emmyrc.json` の `workspaceRoots` で `require("nvimdots.…")` が解決されるか確かめる（解決される）
+- [ ] emmylua_ls：`.emmyrc.json` の `workspace.library` に `{env:XDG_DATA_HOME}/nvimdots.dev/site/pack/core/opt` を足す（プラグインの `unresolved-require` を消す。lazydev.nvim は効かないので使わない）
+  - [ ] 足した後、emmylua_ls が警告を出しそろえるまでの時間が気にならないか確かめる（重ければ、各プラグインの `lua/` を並べる形に切り替える）
 - [ ] Go：保存時に import を整理するか（gopls の `source.organizeImports`）
 
 ## completion

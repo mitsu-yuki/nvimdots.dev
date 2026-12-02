@@ -137,6 +137,13 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
   }
   ```
 - 1つのファイルタイプを整形するサーバーは1つにする。整形できるサーバーが複数つながる場合は、使わない方の整形機能を `after/lsp` の `on_init` で切る
+- emmylua_ls にプラグインのコードを読ませる（`require` の解決・補完・型・定義へのジャンプ）：`.emmyrc.json` の `workspace.library` に、`$VIMRUNTIME` と、vim.pack がプラグインを置く親ディレクトリ（`{env:XDG_DATA_HOME}/nvimdots.dev/site/pack/core/opt`）を書く。プラグインを足しても書き換えは不要
+  - リポジトリのコピーで確認済み：`unresolved-require` が 10件から 0件になり、`require("blink.cmp").setup` からプラグインの定義へ飛べて、ホバーに型（`blink.cmp.Config`）が出る
+  - lazydev.nvim は使わない。lazydev.nvim は emmylua_ls を認識して `Lua` の節にパスを入れて答えるが、emmylua_ls は `emmylua` の節があると `Lua` の節を無視するので、渡したパスが使われない（lazydev.nvim の issue #141 の指摘どおり。確認済み）
+  - クライアント側（`vim.lsp.config` の `settings`）から送った設定も、`.emmyrc.json` があると使われない
+  - `.emmyrc.lua` で一覧を動的に作る方法は使えなかった（設定そのものが読み込まれなかった）
+  - `XDG_DATA_HOME` が設定されていない環境では展開されないので、その場合はパスを直接書く
+  - 自分のモジュール（`require("nvimdots.…")`）は、`workspace.workspaceRoots = { "./lua" }` で解決される（確認済み）
 - Lua の整形は emmylua_ls に任せる（stylua は使わない）
   - インデントは `.editorconfig` かバッファの `shiftwidth` に従う（emmylua_ls 0.25.1 で、このリポジトリではスペース2になることを確認）
   - それ以外の書き方（引用符・行の長さなど）を変えるときは、整形器の設定ファイル `.luafmt.toml` で指定する。LSP として整形するときも、このファイルは読まれる（確認済み）
