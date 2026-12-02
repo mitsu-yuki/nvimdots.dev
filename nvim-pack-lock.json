@@ -22,6 +22,10 @@
       "rev": "7a1c9f7897a4eb078b157a04c7af81e5869215b1",
       "src": "https://github.com/rafamadriz/friendly-snippets"
     },
+    "mini.nvim": {
+      "rev": "39334e0f4dec24ef159945067e222318392a65c5",
+      "src": "https://github.com/nvim-mini/mini.nvim"
+    },
     "modes.nvim": {
       "rev": "ace5186e3249d6a381f1a2e55a518f11a3a6fe73",
       "src": "https://git.sr.ht/~mellow/modes.nvim"

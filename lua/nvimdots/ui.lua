@@ -3,6 +3,7 @@ local gh = require("nvimdots.utils.pack").gh
 vim.pack.add({
   gh("catppuccin/nvim", { name = "catppuccin" }),
   gh("xiyaowong/transparent.nvim"),
+  gh("nvim-mini/mini.nvim"),
   "https://git.sr.ht/~mellow/modes.nvim",
 }, { confirm = false })
 
@@ -45,6 +46,8 @@ require("transparent").setup({
     "PmenuBorder",
     "PmenuKind",
     "PmenuSbar",
+    "BlinkCmpMenuBorder",
+    "BlinkCmpScrollBarGutter",
   },
 })
 
@@ -75,3 +78,38 @@ require("modes").setup({
   set_number = false,
   set_signcolumn = false,
 })
+
+local icons = require("mini.icons")
+icons.setup()
+icons.mock_nvim_web_devicons()
+
+vim.opt.showcmdloc = "statusline"
+local statusline = require("mini.statusline")
+---@return string
+local function statusline_active()
+  local mode, mode_hl = statusline.section_mode({ trunc_width = 120 })
+  local recording = vim.fn.reg_recording()
+  if recording ~= "" then
+    mode = ("%s (recording @%s)"):format(mode, recording)
+  end
+  return statusline.combine_groups({
+    -- mode
+    { hl = mode_hl, strings = { mode } },
+    -- git, diagnostics
+    {
+      hl = "MinistatuslineDevinfo",
+      strings = {
+        statusline.section_git({ trunc_width = 120 }),
+        statusline.section_diagnostics({ trunc_width = 120 }),
+      },
+    },
+    "%<",                                                      -- 幅が足りないときはここから切り詰める
+    { hl = "MinistatuslineFilename", strings = { "%f%m%r" } }, -- %f: 相対パス, %m: 変更([+])のやつ, %r: RO
+    "%=",                                                      -- ここから右寄せ
+    { hl = "MinistatuslineFilename", strings = { "%S" } },     -- 入力中のキー
+    { hl = "MinistatuslineFileinfo", strings = { statusline.section_fileinfo({ trunc_width = 120 }) } },
+    { hl = mode_hl, strings = { "%4p%%" } },
+  })
+end
+
+statusline.setup({ content = { active = statusline_active } })
