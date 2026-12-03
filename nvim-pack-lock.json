@@ -33,6 +33,10 @@
       "rev": "ff9ed1238a7ddc18bdce65b5ef94e62b441fb5f1",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter"
     },
+    "snacks.nvim": {
+      "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
+      "src": "https://github.com/folke/snacks.nvim"
+    },
     "transparent.nvim": {
       "rev": "792b1d6caff49ba0c166921d78495273d25a7edd",
       "src": "https://github.com/xiyaowong/transparent.nvim"
