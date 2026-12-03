@@ -5,15 +5,6 @@
       "src": "https://github.com/saghen/blink.cmp",
       "version": "1.0.0 - 2.0.0"
     },
-    "blink.lib": {
-      "rev": "5c8115d95a46aaaf5097fb375d9ef934de0da8d4",
-      "src": "https://github.com/saghen/blink.lib"
-    },
-    "blink.pairs": {
-      "rev": "c382bc4ba0229211c8ae19491bb7aa930c051a42",
-      "src": "https://github.com/saghen/blink.pairs",
-      "version": ">=0.0.0"
-    },
     "catppuccin": {
       "rev": "edefef779ab08ce1a4a404713e3012b0d202bd35",
       "src": "https://github.com/catppuccin/nvim"
