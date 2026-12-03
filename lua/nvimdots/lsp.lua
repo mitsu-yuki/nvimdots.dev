@@ -32,12 +32,12 @@ vim.api.nvim_create_autocmd("BufWritePre", {
       return
     end
     vim.lsp.buf.format({ bufnr = args.buf, timeout_ms = 1000 })
-  end
+  end,
 })
 
 vim.lsp.enable({
   "emmylua_ls",
   "gopls",
   "golangci_lint_ls",
-  "codebook"
+  "codebook",
 })
