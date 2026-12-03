@@ -9,9 +9,17 @@ vim.diagnostic.config({
   virtual_lines = {
     format = function (d)
       return string.format("%s (%s: %s)", d.message, d.source, d.code)
-    end
+    end,
   },
-  float = { source = true }
+  float = { source = true },
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = "\u{f057}",
+      [vim.diagnostic.severity.WARN] = "\u{f071}",
+      [vim.diagnostic.severity.INFO] = "\u{f05a}",
+      [vim.diagnostic.severity.HINT] = "\u{ea61}",
+    },
+  },
 })
 
 vim.api.nvim_create_autocmd("BufWritePre", {
