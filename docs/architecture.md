@@ -30,7 +30,8 @@ lua/nvimdots/
   lsp.lua                      -- diagnostic、LspAttach、nvim-lspconfig、有効にするサーバーの一覧
   completion.lua               -- 補完とスニペット
   git.lua                      -- gitsigns、コンフリクトの解消
-  finder.lua                   -- ピッカー、ファイラー、quickfix
+  picker.lua                   -- ピッカー（ファイル・grep・バッファ・診断など）、quickfix
+  filer.lua                    -- ファイラー
   motion.lua                   -- ジャンプ、囲み、数値の増減、括弧の補完
   lang/<言語>.lua              -- 言語ごとの標準インデント、その言語専用のプラグイン
   utils/                       -- 副作用を持たない補助関数（例: pack.lua の gh()）
@@ -43,7 +44,7 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 ```
 
 - 名前空間は `nvimdots`。直下（`lua/ui.lua` など）に置くと、プラグインの Lua モジュールと名前がぶつかる恐れがあるため
-- 領域の一覧は今後増減してよい。中身が小さいものは独立させず、近い領域にまとめる（例：quickfix は finder、terminal は editor）
+- 領域の一覧は今後増減してよい。中身が小さいものは独立させず、近い領域にまとめる（例：quickfix は picker、terminal は editor）。逆に、1つの道具を複数の用途で使うものは、用途の領域に散らさず独立させる（例：ピッカーは finder から picker として独立させた。ピッカーの道具を差し替えるときに、触るのを picker.lua だけにするため）
 - AI 関連の領域は作らない
 
 ## 置き場所の原則
@@ -90,7 +91,7 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 
 - 先頭で `vim.g.mapleader = " "` を設定する。どのファイルを `require` するよりも前に置くこと
 - 領域ファイルは1行ずつ `require` を並べる。読み込む順序がそのまま見える
-  - 想定する順序：`editor` → `ui` → `treesitter` → `lsp` → `completion` → `git` → `finder` → `motion`
+  - 想定する順序：`editor` → `ui` → `treesitter` → `lsp` → `completion` → `git` → `picker` → `filer` → `motion`
 - `lang/*.lua` はディレクトリを走査して自動で読み込む
 
 ### プラグイン（vim.pack）
@@ -98,12 +99,31 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 - **各ファイルが自分の使うプラグインを `vim.pack.add` する**。ファイルを消せば、そのプラグインの記述も一緒に消える
 - **依存プラグインも、使う側がそれぞれ add する**（plenary など）。2回目以降の add は何もしないので害はない。ただし登録されるのは最初の add の内容だけなので、`version` の指定が食い違わないようにする
 - `confirm = false` を指定する（各ファイルが add するので、確認画面が何度も出るのを避けるため）
-- `version` は例外のときだけ指定する（例：ビルド済みバイナリをリリースのタグから取得する blink.cmp の `1.*`、blink.pairs の `*`）。それ以外は既定ブランチを追い、ロックファイルで固定する
+- `version` は例外のときだけ指定する（例：ビルド済みバイナリをリリースのタグから取得する blink.cmp の `1.*`）。それ以外は既定ブランチを追い、ロックファイルで固定する
   - nvim-treesitter は既定のブランチが `main` になったので、指定は不要
 - ビルド処理（`:TSUpdate` など）のための `PackChanged` の autocmd は、**同じファイルの中で `vim.pack.add` より前**に書く。後から定義すると、初回インストールのときに実行されない
-  - ただし、ビルド済みバイナリを自分で取得する関数を持つプラグインは、`PackChanged` を使わずに済む。blink.pairs は `setup()` の前に毎回 `download():pwait(60000)` を呼ぶ（取得済みなら何もしない）。blink.cmp は、リリースのタグにいれば自動で取得する
+  - ただし、ビルド済みバイナリを自分で取得するプラグインは、`PackChanged` を使わずに済む（例：blink.cmp は、リリースのタグにいれば自動で取得する。以前使っていた blink.pairs のように、`setup()` の前に毎回 `download()` を呼ぶ方式のものもある）
 - 遅延ロードは行わない（いったん保留。必要になったら起動時間を計測してから再検討する）
 - 依存の少ないプラグインを優先して選ぶ
+
+### snacks.nvim の使い方
+
+- snacks.nvim を使う領域のファイルは、それぞれ自分で `vim.pack.add` し、使うモジュールの設定を `Snacks.config.<モジュール>` に書き込む。`setup()` は、まだ呼ばれていなければ呼ぶ
+
+  ```lua
+  local snacks = require("snacks")
+  snacks.config.picker = { enabled = true } -- この領域で使うモジュールだけ
+  if not snacks.did_setup then
+    snacks.setup()
+  end
+  ```
+
+- 理由：`Snacks.setup()` は1回しか呼べない（2回目はエラー）。一方、各モジュールが有効になるのは `setup()` の後に各イベント（`BufReadPre`・`UIEnter`・`LspAttach` など）が起きたときで、その時点の `Snacks.config` を見る。そのため、どの領域が先に `setup()` を呼んでも、`init.lua` の読み込み中に書き込まれた設定はすべて間に合う（一時ディレクトリで、bigfile と picker を別々に書き込んで確認済み）
+- lazy.nvim の `opts` のマージのような、設定を集めてまとめて渡す層は作らない
+- 注意
+  - `Snacks.config` への代入は、ソースを読んで分かった仕組みで、公式ドキュメントの案内ではない。更新で動かなくなったら、snacks の `setup` だけを担当するファイルを作る方式に切り替える
+  - statuscolumn と image は `setup()` の中でその場で有効かどうかを見るので、最初の `setup()` より前に書き込む必要がある（今は使わない）
+  - 呼び出すだけのモジュール（`snacks.terminal` など）は、設定を呼び出し時に渡せる
 
 ### プラグインを選ぶ基準
 
@@ -202,8 +222,7 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 | 論点 | 決めるタイミング |
 |---|---|
 | treesitter の `indentexpr` を使うか（実験的な機能） | 後回し |
-| leader の接頭辞の割り当て表 | finder を選定するとき |
-| 旧設定の `<C-F>`・`<C-G>`（Telescope の操作）を残すか | finder を選定するとき |
+| leader の接頭辞の割り当て表 | 領域を作るたびに見直す（下のたたき台は、ピッカーとファイラーを作った時点で、旧設定のキーを優先して一部を変えた） |
 | 各領域で使うプラグイン | 領域ごとに別の回で選定 |
 | 遅延ロード | 起動時間に問題が出たとき |
 
@@ -211,7 +230,8 @@ tests/                         -- 言語ごとの動作確認環境（触らな�
 
 | 接頭辞 | 領域 |
 |---|---|
-| `<leader>f` | finder |
+| `<leader>b`・`<leader>d` | picker（バッファ・診断）。ファイル・grep は旧設定と同じ `<C-f>`・`<C-g>`・`<C-t>g` |
+| `<leader>e` | filer |
 | `<leader>g` | git |
 | `<leader>l` | lsp（本体の `gr*` にない操作だけ） |
 | `<leader>t` | 切り替え系 |

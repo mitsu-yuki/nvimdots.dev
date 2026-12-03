@@ -16,7 +16,8 @@
 | lsp | `lsp.lua` | 作業中 | 下の残作業を参照 |
 | completion | `completion.lua` | 作業中 | 下の残作業を参照 |
 | git | `git.lua` | 未着手 | プラグインの選定 |
-| finder | `finder.lua` | 未着手 | プラグインの選定、leader の接頭辞の割り当て |
+| picker | `picker.lua` | 作業中 | snacks.picker を入れる（コード案はある）。quickfix の強化 |
+| filer | `filer.lua` | 作業中 | fyler.nvim を入れる（コード案はある） |
 | motion | `motion.lua` | 未着手 | autopairs の選定から |
 | lang | `lang/*.lua` | 未着手 | 重視する言語（Lua・Go・YAML・JSON・TOML）から作る |
 | after/lsp | `after/lsp/*.lua` | 未着手 | jsonls・yamlls（SchemaStore）から作る |
@@ -33,12 +34,13 @@
 - `setup` の仕方
   - mini.nvim：モジュールごとに `require("mini.<モジュール>").setup()` を呼べるので、各モジュールの担当ファイルに書く
   - snacks.nvim：**`Snacks.setup()` は1回しか呼べない**（2回目は「snacks.nvim is already setup」のエラーになって何もしない。`lua/snacks/init.lua` で確認）。使うモジュールの設定は、1回の `setup` にまとめて渡す必要がある
-    - 今のところ snacks で使うのは picker だけなので、`finder.lua` で `setup` すればよい
-    - [ ] 2つ目の領域で snacks を使うことになったら、`setup` の置き場所を決める（候補：snacks の `setup` だけを担当するファイル `lua/nvimdots/snacks.lua` を作る／2つ目の機能は mini など別の手段で済ませる）
+    - [x] 複数の領域で snacks を使うときの `setup` の置き場所：各領域が `Snacks.config.<モジュール>` に自分の設定を書き込み、`setup()` は `did_setup` を見て、まだなら呼ぶ（architecture.md の「snacks.nvim の使い方」）
+  - snacks を使う予定の領域：picker（picker・quickfix）、editor（bigfile・terminal）
+  - statuscolumn は使わない。目印は `signcolumn = "yes:2"` で、Git と診断を並べて出す
 
 置き換えを検討するもの：
 
-- [ ] blink.pairs（＋blink.lib）→ mini.pairs にするか（括弧の色分けと、構文を理解した判定を手放せるかで決める）
+- [x] blink.pairs（＋blink.lib）→ mini.pairs に置き換える（括弧の色分けは元から切っていたので、失うのは構文を理解した判定と、閉じ括弧を後ろへ送る `<C-b>` くらい）
 - [ ] 旧設定にあったものを入れるときは、まず mini で代わりになるかを見る
   - mini：ステータスライン（mini.statusline）、キーの案内（mini.clue）、囲み（mini.surround）、ジャンプ（mini.jump2d）、Git の差分の表示（mini.diff・mini.git）、カーソル下の単語（mini.cursorword）、色コード・TODO の強調（mini.hipatterns）、インデントの表示（mini.indentscope）、アイコン（mini.icons）、行末の空白（mini.trailspace）
   - snacks：ピッカー（snacks.picker）、ターミナル（snacks.terminal）、大きなファイル（snacks.bigfile）
@@ -115,21 +117,32 @@
 - [ ] プラグインの選定（旧設定は gitsigns、conflict-marker.vim）
 - [ ] キーマップを `<leader>g` の下に置く
 
-## finder
+## picker
 
-- [x] ピッカーの選定：snacks.picker（旧設定は telescope と拡張3つ。grep への引数の受け渡しは `foo -- -e=lua` の形でできる）
-- [ ] snacks.picker を入れる（`finder.lua`）
+- [x] ピッカーの選定：snacks.picker（旧設定は telescope と拡張3つ。grep への引数の受け渡しは `foo -- -g *.lua` の形でできる）
+- [ ] snacks.picker を入れる（`picker.lua`）
+  - キー：`<C-f>` ファイル、`<C-g>` live grep、`<C-t>g` カーソル下の単語で grep（旧設定と同じ）、`<leader>b` バッファ、`<leader>d` 診断
+  - 外部コマンドの rg と fd を使う（どちらも入っている）
+- [ ] quickfix の強化（旧設定は nvim-bqf、quicker.nvim。snacks.picker の qflist・loclist で足りるかを見る）
+- [ ] 起動して確かめる：各ピッカー、`vim.ui.select`（コードアクションの選択など）が snacks.picker で出るか
+
+## filer
+
 - [x] ファイラーの選定：fyler.nvim（旧設定は oil.nvim）
-- [ ] fyler.nvim を入れる（`finder.lua`）
-- [ ] quickfix の強化（旧設定は nvim-bqf、quicker.nvim）
-- [ ] leader の接頭辞の割り当て表を確定させる（たたき台は architecture.md）
-- [ ] 旧設定の `<C-F>`・`<C-G>`・`<Space>b` を残すか
+- [ ] fyler.nvim を入れる（`filer.lua`）
+  - 浮動ウィンドウで開く（`kind = "floating"`、枠線は rounded）、隠しファイルも出す（`hidden_items.switches = {}`）、ファイラーで開いたディレクトリを作業ディレクトリにしない（`follow_root_dir = false`）、アイコンは mini.icons
+  - キー：`<leader>e`（`:Fyler` でも開く）。中では `q` で閉じる、`-` で親へ、`g.` で隠しファイルの表示を切り替える
+- [ ] 起動して確かめる：開く・閉じる、ファイルの作成・名前の変更・削除が反映されるか
+
 
 ## motion
 
-- [x] autopairs の選定：blink.pairs（`download()` を毎回呼ぶ。取得済みなら何もしない）
+- [x] autopairs の選定：mini.pairs（最初は blink.pairs にしたが、プラグインを減らすため置き換えた。コマンドラインでも閉じる：`modes.command = true`）
+  - 対応する括弧の強調は、本体の matchparen に戻す（blink.pairs のときに入れた `vim.g.loaded_matchparen = 1` を消す）
+  - blink.cmp の `<CR>` はバッファ単位のマップなので、mini.pairs のグローバルな `<CR>` より優先される。候補を選んでいなければ、blink.cmp の `fallback` から mini.pairs の `<CR>` が呼ばれる
+- [ ] 設定から外した blink.pairs・blink.lib を、`:lua vim.pack.del({ "blink.pairs", "blink.lib" })` でディスクとロックファイルから消す
 - [x] tabout の選定：neotab.nvim（treesitter を使わないので、パーサーの有無に左右されない）。`<Tab>` は blink.cmp が持ち、`<Plug>(neotab-out)` を最後の手段として呼ぶ
-- [ ] blink.pairs・neotab.nvim を起動して確かめる：括弧の補完、色分け、`<Tab>` で括弧の外へ抜けるか
+- [ ] mini.pairs・neotab.nvim を起動して確かめる：括弧の補完、`<CR>` で候補の確定と括弧の中の改行が両立するか、`<Tab>` で括弧の外へ抜けるか
 - [ ] ジャンプ（旧設定は flash.nvim）、囲み（nvim-surround）、数値の増減（dial.nvim）、f/t の強調（eyeliner）を残すか
 - [ ] 本体の `'autocomplete'` を止めているバッファで、autopairs が補完の確定と衝突しないか確かめる
 
