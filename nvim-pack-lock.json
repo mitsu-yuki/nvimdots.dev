@@ -13,6 +13,10 @@
       "rev": "7a1c9f7897a4eb078b157a04c7af81e5869215b1",
       "src": "https://github.com/rafamadriz/friendly-snippets"
     },
+    "fyler.nvim": {
+      "rev": "87f817cba80970bea5f75c6af119b8ecd748d4f2",
+      "src": "https://github.com/FylerOrg/fyler.nvim"
+    },
     "mini.nvim": {
       "rev": "39334e0f4dec24ef159945067e222318392a65c5",
       "src": "https://github.com/nvim-mini/mini.nvim"
