@@ -72,6 +72,13 @@
 - [ ] 検索の件数をバッファの中に出すか（候補：nvim-hlslens〔旧設定で使っていた〕／自分で書く）。ステータスラインからは検索の件数を外した
 - [ ] catppuccin の配色のキャッシュは、プラグインを増減しても作り直されない。`PackChanged` で `require("catppuccin").compile()` を呼ぶ autocmd を `ui.lua` に入れる（コード案はある）
 - [ ] transparent.nvim の `extra_groups` に `BlinkCmpMenuBorder`・`BlinkCmpScrollBarGutter` を足す（catppuccin が補完メニューの枠線に背景色を付けている）
+- [x] modes.nvim は `set_cursor = false` にする（既知の問題の回避）
+  - 症状：snacks.picker の live grep で1文字目を打つと、カーソルが1つ左に戻る（`1234567` と打つと `2345671` になる）。旧設定の telescope でも起きていた
+  - 原因：modes.nvim が `WinLeave` のたびにカーソルの表示をリセットし、ステータスラインを描き直す処理（`disable_managed_ui`）。これが、ピッカーの入力欄の描き直しと重なると起きる。この処理は `set_cursor = true` のときだけ動く
+  - 同じ症状の報告：[snacks.nvim の issue #2810](https://github.com/folke/snacks.nvim/issues/2810)。モードで色を変えるプラグイン（modicator.nvim）や、`vim.treesitter.start` がきっかけになった例がある。snacks.nvim 側では修正されずに閉じられている（not planned）
+  - `set_cursor = false` にしても、カーソル行の色付けは残る。失うのは、カーソルそのものの色がモードで変わる機能だけ
+  - 再発したら：snacks.picker の入力欄だけ `virtualedit = "all"` にする（`snacks.config.picker.win.input.wo`）。issue で報告されている回避策
+  - モードで画面を描き直すプラグインや、入力欄のバッファに働く autocmd を新しく入れるときは、この症状が出ないか確かめる
 - [ ] メッセージの表示を 0.12 の ui2（実験的な機能）にする：`require("vim._core.ui2").enable({ msg = { targets = "msg" } })` を `vim.pack.add` の直後に置く。`cmdheight = 0` なので、メッセージは右下の浮動ウィンドウに出す。noice.nvim は使わない
 - [x] 補完メニューの背景を消す：`extra_groups` の `Pmenu`・`NormalFloat` で消えている（`clear_prefix("BlinkCmp")` は選択中の候補の色まで消えるので使わない）
 - [ ] そのほか旧設定にあったもの：gitsigns 以外の装飾（hlchunk、nvim-scrollbar、modes.nvim、smear-cursor、winbar など）を残すか
