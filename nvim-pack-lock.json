@@ -23,7 +23,7 @@
     },
     "modes.nvim": {
       "rev": "ace5186e3249d6a381f1a2e55a518f11a3a6fe73",
-      "src": "https://git.sr.ht/~mellow/modes.nvim"
+      "src": "https://github.com/mvllow/modes.nvim"
     },
     "neotab.nvim": {
       "rev": "e99d3e28c5a2066d2d368dfe4ef3827c8d75d337",

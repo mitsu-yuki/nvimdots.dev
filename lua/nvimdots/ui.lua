@@ -4,7 +4,8 @@ vim.pack.add({
   gh("catppuccin/nvim", { name = "catppuccin" }),
   gh("xiyaowong/transparent.nvim"),
   gh("nvim-mini/mini.nvim"),
-  "https://git.sr.ht/~mellow/modes.nvim",
+  gh("mvllow/modes.nvim"),
+  gh("folke/snacks.nvim"),
 }, { confirm = false })
 
 -- message
@@ -55,9 +56,22 @@ require("catppuccin").setup({
   custom_highlights = function (colors)
     return { CursorLine = { bg = colors.none }, LineNr = { fg = colors.overlay0 } }
   end,
+  integrations = {
+    blink_cmp = {
+      style = "bordered",
+    },
+    mini = {
+      enabled = true,
+      indentscope_color = flavour,
+    },
+    snacks = {
+      enabled = true,
+      indent_scope_color = flavour,
+    },
+  },
 })
 
-vim.cmd.colorscheme("catppuccin")
+vim.cmd.colorscheme("catppuccin-nvim")
 
 -- mode color
 local palette = require("catppuccin.palettes").get_palette(flavour)
@@ -114,3 +128,18 @@ local function statusline_active()
   })
 end
 statusline.setup({ content = { active = statusline_active } })
+
+-- indent
+local snacks = require("snacks")
+---@type snacks.indent.Config | { }
+snacks.config.indent = {
+  enabled = true,
+  animate = { enabled = false },
+  chunk = {
+    enabled = true,
+    char = {
+      corner_top = "╭",
+      corner_bottom = "╰",
+    },
+  },
+}
