@@ -74,7 +74,7 @@ require("modes").setup({
     insert = 0.18,
     visual = 0.4,
   },
-  set_cursor = true,
+  set_cursor = false,
   set_number = false,
   set_signcolumn = false,
 })
