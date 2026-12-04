@@ -5,7 +5,13 @@ vim.pack.add({ gh("folke/snacks.nvim") }, { confirm = false })
 local snacks = require("snacks")
 
 ---@type snacks.picker.Config
-snacks.config.picker = { enabled = true }
+snacks.config.picker = {
+  enabled = true,
+  focus = "list",
+  sources = {
+    grep = { focus = "input" },
+  },
+}
 
 if not snacks.did_setup then
   snacks.setup()
